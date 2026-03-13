@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Quiz App</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #0f172a;
+      font-family: Georgia, serif;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 24px 16px 48px;
+      color: #e2e8f0;
+    }
+
+    #app { width: 100%; max-width: 700px; }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    h1 {
+      color: #f1f5f9;
+      text-align: center;
+      font-size: 24px;
+      font-weight: 400;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: #64748b;
+      text-align: center;
+      font-size: 14px;
+      margin-bottom: 22px;
+    }
+
+    /* Drop zone */
+    .drop-zone {
+      border: 2px dashed #334155;
+      border-radius: 14px;
+      padding: 32px 20px;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 20px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .drop-zone:hover { border-color: #6366f1; background: rgba(99,102,241,0.07); }
+    .drop-icon  { font-size: 32px; margin-bottom: 10px; }
+    .drop-label { color: #94a3b8; font-size: 15px; margin-bottom: 4px; }
+    .drop-hint  { color: #475569; font-size: 12px; }
+    .file-name  { color: #a5b4fc; font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .parsed-ok  { color: #4ade80; font-size: 13px; }
+    .parsed-warn{ color: #fbbf24; font-size: 13px; margin-top: 4px; }
+
+    /* Format hint box */
+    .format-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 22px;
+    }
+    .format-title {
+      color: #475569;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+    }
+    .format-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .format-tag {
+      font-size: 11px;
+      font-family: monospace;
+      padding: 3px 9px;
+      border-radius: 5px;
+      background: #1e1b4b;
+      color: #a5b4fc;
+      border: 1px solid #4338ca;
+    }
+
+    /* Preview panel */
+    .preview-panel {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid #334155;
+      cursor: pointer;
+    }
+    .preview-header-left { color: #94a3b8; font-size: 13px; }
+    .preview-toggle { color: #6366f1; font-size: 12px; }
+    .preview-list { max-height: 260px; overflow-y: auto; padding: 8px 16px; }
+    .preview-item { padding: 8px 0; border-bottom: 1px solid #1e293b; }
+    .preview-item:last-child { border-bottom: none; }
+    .preview-q { color: #e2e8f0; font-size: 13px; margin-bottom: 5px; line-height: 1.4; }
+    .preview-choices { display: flex; flex-wrap: wrap; gap: 5px; }
+    .preview-choice {
+      font-size: 11px;
+      color: #64748b;
+      background: #1e293b;
+      border-radius: 4px;
+      padding: 2px 7px;
+      border: 1px solid transparent;
+    }
+    .preview-choice.correct-c { color: #4ade80; border-color: #166534; background: #052e16; }
+
+    /* Buttons */
+    .btn-primary {
+      background: #f1f5f9;
+      color: #0f172a;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 24px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      margin-bottom: 10px;
+      font-family: Georgia, serif;
+      transition: background 0.15s;
+    }
+    .btn-primary:hover:not(:disabled) { background: #e2e8f0; }
+    .btn-primary:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: transparent;
+      color: #94a3b8;
+      border: 2px solid #334155;
+      border-radius: 12px;
+      padding: 11px 24px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-bottom: 10px;
+      font-family: Georgia, serif;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .btn-secondary:hover { border-color: #64748b; color: #e2e8f0; }
+
+    .btn-inline {
+      background: transparent;
+      color: #94a3b8;
+      border: 2px solid #334155;
+      border-radius: 12px;
+      padding: 11px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: Georgia, serif;
+      margin: 4px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .btn-inline:hover { border-color: #64748b; color: #e2e8f0; }
+
+    .btn-inline-primary {
+      background: #f1f5f9;
+      color: #0f172a;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: Georgia, serif;
+      margin: 4px;
+      transition: background 0.15s;
+    }
+    .btn-inline-primary:hover { background: #e2e8f0; }
+
+    /* Quiz header */
+    .quiz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .counter { color: #64748b; font-size: 13px; font-family: monospace; }
+    .score-tag {
+      background: #0f172a;
+      color: #4ade80;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-family: monospace;
+      border: 1px solid #166534;
+    }
+
+    /* Progress bar */
+    .progress-track {
+      height: 4px;
+      background: #0f172a;
+      border-radius: 2px;
+      margin-bottom: 28px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #6366f1;
+      border-radius: 2px;
+      transition: width 0.4s ease;
+    }
+
+    .question {
+      color: #f1f5f9;
+      font-size: 18px;
+      line-height: 1.6;
+      margin-bottom: 24px;
+      font-weight: 400;
+    }
+
+    /* Answer choices */
+    .choices { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+
+    .choice {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-radius: 12px;
+      padding: 14px 16px;
+      border: 2px solid #334155;
+      background: #0f172a;
+      color: #e2e8f0;
+      cursor: pointer;
+      text-align: left;
+      font-family: Georgia, serif;
+      font-size: 15px;
+      line-height: 1.4;
+      width: 100%;
+      transition: border-color 0.12s, background 0.12s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .choice:hover:not([disabled]) { border-color: #6366f1; background: rgba(99,102,241,0.1); }
+    .choice.correct  { background: #052e16; border-color: #22c55e; color: #4ade80; }
+    .choice.wrong    { background: #450a0a; border-color: #ef4444; color: #fca5a5; }
+
+    .choice-label {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: bold;
+      flex-shrink: 0;
+      background: #1e293b;
+      color: #64748b;
+      transition: background 0.12s, color 0.12s;
+    }
+    .choice.correct .choice-label { background: #22c55e; color: #fff; }
+    .choice.wrong   .choice-label { background: #ef4444; color: #fff; }
+    .choice-icon { margin-left: auto; font-size: 18px; }
+
+    /* Feedback */
+    .feedback {
+      border: 1px solid;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 14px;
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+    .feedback.correct { background: #052e16; border-color: #166534; color: #4ade80; }
+    .feedback.wrong   { background: #450a0a; border-color: #7f1d1d; color: #fca5a5; }
+
+    /* Results */
+    .score-row {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      margin-bottom: 28px;
+    }
+    .score-stat { text-align: center; }
+    .score-num  { font-size: 40px; font-family: monospace; font-weight: 700; }
+    .score-label {
+      color: #475569;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-top: 2px;
+    }
+
+    .wrong-list {
+      max-height: 340px;
+      overflow-y: auto;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .wrong-item {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 13px 16px;
+    }
+    .wrong-q    { color: #e2e8f0; font-size: 14px; margin-bottom: 8px; line-height: 1.5; }
+    .wrong-meta { color: #64748b; font-size: 13px; margin-bottom: 2px; }
+    .wrong-meta .bad  { color: #f87171; }
+    .wrong-meta .good { color: #4ade80; }
+
+    .finish-btns {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .emoji-big { font-size: 52px; text-align: center; margin-bottom: 12px; }
+
+    /* Shake animation */
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%      { transform: translateX(-6px); }
+      40%      { transform: translateX(6px); }
+      60%      { transform: translateX(-4px); }
+      80%      { transform: translateX(4px); }
+    }
+    .shake { animation: shake 0.35s ease; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ─── Parser ───────────────────────────────────────────────────────────────────
+const LABELS = ['A','B','C','D','E'];
+
+function parseQuestions(raw) {
+  const text = raw.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+
+  function tryParse(blocks) {
+    return blocks.map(b => extractQ(b.split('\n').map(l=>l.trim()).filter(Boolean))).filter(Boolean);
+  }
+
+  const blocksA = text.trim().split(/\n\s*\n+/).filter(b=>b.trim());
+
+  const blocksB = [];
+  let cur = [];
+  for (const line of text.split('\n')) {
+    if (/^\s*(?:Q\.?\s*)?\d+[\.):\s]/.test(line) && cur.length > 0) {
+      blocksB.push(cur.join('\n')); cur = [line];
+    } else cur.push(line);
+  }
+  if (cur.length) blocksB.push(cur.join('\n'));
+
+  const resA = tryParse(blocksA);
+  const resB = tryParse(blocksB);
+  const best = resA.length >= resB.length ? resA : resB;
+
+  const usedBlocks = best === resA ? blocksA : blocksB;
+  const skipped = [];
+  for (const block of usedBlocks) {
+    const lines = block.split('\n').map(l=>l.trim()).filter(Boolean);
+    if (lines.length < 2) continue;
+    if (!extractQ(lines)) skipped.push(lines[0].slice(0,80));
+  }
+  return { questions: best, skipped };
+}
+
+function extractQ(lines) {
+  if (!lines.length) return null;
+  const firstLine = lines[0]
+    .replace(/^\s*(?:Question\s*)?\d+[\.):\s]+/i,'')
+    .replace(/^Q\.?\s*\d*[\.):\s]*/i,'').trim();
+  if (!firstLine) return null;
+
+  let qLines = [firstLine], i = 1;
+  while (i < lines.length && i <= 5) {
+    const l = lines[i];
+    if (/^[A-E][.)\-:\s]/i.test(l) || /^[\(\[]\s*[A-E][\)\]]/i.test(l) ||
+        /^Answer/i.test(l) || /^Correct/i.test(l) || /^\d+[.)]\s/.test(l)) break;
+    qLines.push(l); i++;
+  }
+  const qText = qLines.join(' ').trim();
+  if (!qText || qText.length < 5) return null;
+
+  const choiceMap = {}, choiceOrder = [];
+  const choiceRe = /^[\(\[]?\s*([A-E])\s*[\)\].:\-]\s*/i;
+
+  for (const line of lines.slice(i)) {
+    if (/^Answer/i.test(line) || /^Correct/i.test(line)) break;
+    const m = line.match(choiceRe);
+    if (m) {
+      const letter = m[1].toUpperCase();
+      const txt = line.replace(choiceRe,'').replace(/\*$/,'').trim();
+      if (!choiceMap[letter]) { choiceMap[letter] = { text: txt, starred: line.includes('*') }; choiceOrder.push(letter); }
+    }
+  }
+
+  if (!choiceOrder.length) {
+    let ni = 0;
+    for (const line of lines.slice(i)) {
+      if (/^Answer/i.test(line)) break;
+      const m = line.match(/^\s*\d+[\.)]\s+(.+)/);
+      if (m) { const letter = String.fromCharCode(65+ni); choiceMap[letter]={text:m[1].trim(),starred:false}; choiceOrder.push(letter); ni++; }
+    }
+  }
+
+  if (choiceOrder.length < 2) return null;
+
+  let answerLetter = null;
+  const answerLine = lines.find(l => /^Answers?\s*[:.\-]\s*/i.test(l));
+  if (answerLine) {
+    const rawA = answerLine.replace(/^Answers?\s*[:.\-]\s*/i,'').trim();
+    const lm = rawA.match(/^([A-E])[.):\s]?/i);
+    if (lm) {
+      answerLetter = lm[1].toUpperCase();
+    } else {
+      const norm = rawA.toLowerCase().replace(/[^a-z0-9\s]/g,'').trim();
+      for (const letter of choiceOrder) {
+        const cn = choiceMap[letter].text.toLowerCase().replace(/[^a-z0-9\s]/g,'').trim();
+        if (cn === norm || cn.includes(norm) || norm.includes(cn)) { answerLetter = letter; break; }
+      }
+    }
+  }
+
+  if (!answerLetter) {
+    const cl = lines.find(l => /^Correct(\s+answer)?\s*[:.\-]/i.test(l));
+    if (cl) { const m = cl.replace(/^Correct(\s+answer)?\s*[:.\-]\s*/i,'').match(/^([A-E])/i); if (m) answerLetter = m[1].toUpperCase(); }
+  }
+  if (!answerLetter) { for (const l of choiceOrder) { if (choiceMap[l].starred) { answerLetter = l; break; } } }
+  if (!answerLetter || !choiceMap[answerLetter]) return null;
+
+  return { q: qText, choices: choiceOrder.map(l=>choiceMap[l].text), answer: choiceMap[answerLetter].text };
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+
+function prepareQuestions(raw) {
+  return shuffle(raw).map(q => ({...q, shuffledChoices: shuffle(q.choices)}));
+}
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let screen = 'upload';
+let allQuestions = [], preparedQuestions = [], activeTitle = '';
+let current = 0, score = 0, wrongAnswers = [];
+let selectedWrong = [], lastSelected = null, answeredCorrectly = false;
+let advancePending = false;
+let parsedQuestions = [], skippedBlocks = [], fileName = '';
+let showPreview = false;
+let resultsData = null;
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+function render() {
+  const app = document.getElementById('app');
+  if      (screen === 'upload')  app.innerHTML = renderUpload();
+  else if (screen === 'quiz')    app.innerHTML = renderQuiz();
+  else if (screen === 'results') app.innerHTML = renderResults();
+  attachEvents();
+}
+
+// ── Upload ────────────────────────────────────────────────────────────────────
+function renderUpload() {
+  const hasParsed = parsedQuestions.length > 0;
+
+  const dropContent = fileName
+    ? `<div class="file-name">📄 ${esc(fileName)}</div>
+       ${hasParsed ? `<div class="parsed-ok">✅ ${parsedQuestions.length} questions parsed</div>` : ''}
+       ${skippedBlocks.length > 0 ? `<div class="parsed-warn">⚠️ ${skippedBlocks.length} blocks skipped</div>` : ''}`
+    : `<div class="drop-icon">📂</div>
+       <div class="drop-label">Tap to upload a .txt file</div>
+       <div class="drop-hint">Supports almost any question format</div>`;
+
+  let previewHTML = '';
+  if (hasParsed) {
+    const rows = parsedQuestions.map((q,i) => {
+      const choices = q.choices.map((c,j) =>
+        `<span class="preview-choice ${c===q.answer?'correct-c':''}">${LABELS[j]}. ${esc(c)}${c===q.answer?' ✓':''}</span>`
+      ).join('');
+      return `<div class="preview-item">
+        <div class="preview-q"><strong style="color:#818cf8">${i+1}.</strong> ${esc(q.q)}</div>
+        <div class="preview-choices">${choices}</div>
+      </div>`;
+    }).join('');
+
+    previewHTML = `<div class="preview-panel">
+      <div class="preview-header" id="previewToggle">
+        <span class="preview-header-left">📋 Preview parsed questions</span>
+        <span class="preview-toggle">${showPreview ? '▲ hide' : '▼ show'}</span>
+      </div>
+      ${showPreview ? `<div class="preview-list">${rows}</div>` : ''}
+    </div>`;
+  }
+
+  return `<div class="card">
+    <div style="font-size:48px;text-align:center;margin-bottom:10px">🧬</div>
+    <h1>Quiz Yourself</h1>
+    <p class="subtitle">Upload a .txt question file to get started</p>
+
+    <div class="drop-zone" id="dropZone">${dropContent}</div>
+    <input type="file" id="fileInput" accept=".txt,.text" style="display:none" />
+
+    ${previewHTML}
+
+    <div class="format-box">
+      <div class="format-title">Automatically detected formats include:</div>
+      <div class="format-tags">
+        ${['Answer: A','Answer: full text','*A. starred choice','Q: / Q1. / 1. / 1)',
+           '(A) / A) / A. / A-','Numbered choices','Multi-line questions'].map(f=>`<span class="format-tag">${esc(f)}</span>`).join('')}
+      </div>
+    </div>
+
+    <button class="btn-primary" id="startBtn" ${hasParsed?'':'disabled'}>
+      ${hasParsed ? `Start Quiz — ${parsedQuestions.length} questions →` : 'Upload a file to begin'}
+    </button>
+  </div>`;
+}
+
+// ── Quiz ──────────────────────────────────────────────────────────────────────
+function renderQuiz() {
+  const q = preparedQuestions[current];
+  const progress = (current / preparedQuestions.length) * 100;
+  const alreadyWrong = selectedWrong.length > 0;
+
+  const choicesHTML = q.shuffledChoices.map((choice, i) => {
+    let cls = 'choice';
+    let disabled = '';
+    if (answeredCorrectly && choice === q.answer) cls += ' correct';
+    else if (selectedWrong.includes(choice)) { cls += ' wrong'; disabled = 'disabled'; }
+    else if (answeredCorrectly) disabled = 'disabled';
+
+    let icon = '';
+    if (answeredCorrectly && choice === q.answer) icon = '<span class="choice-icon">✓</span>';
+    if (selectedWrong.includes(choice))           icon = '<span class="choice-icon">✗</span>';
+
+    return `<button class="${cls}" data-choice="${esc(choice)}" ${disabled}>
+      <span class="choice-label">${LABELS[i]}</span>
+      <span style="flex:1">${esc(choice)}</span>
+      ${icon}
+    </button>`;
+  }).join('');
+
+  let feedbackHTML = '';
+  if (lastSelected) {
+    const isCorrect = lastSelected === q.answer;
+    feedbackHTML = `<div class="feedback ${isCorrect?'correct':'wrong'}">
+      ${isCorrect
+        ? (alreadyWrong ? '✅ Correct! (marked incorrect for score)' : '✅ Correct!')
+        : '❌ Not quite — find the right answer to continue'}
+    </div>`;
+  }
+
+  return `<div class="card">
+    <div class="quiz-header">
+      <span class="counter">${esc(activeTitle.replace(/\.txt$/i,''))} · ${current+1} / ${preparedQuestions.length}</span>
+      <span class="score-tag">✓ ${score}</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" style="width:${progress}%"></div></div>
+    <p class="question">${esc(q.q)}</p>
+    <div class="choices">${choicesHTML}</div>
+    ${feedbackHTML}
+  </div>`;
+}
+
+// ── Results ───────────────────────────────────────────────────────────────────
+function renderResults() {
+  const { sc, total, wrongs } = resultsData;
+  const pct = Math.round((sc / total) * 100);
+  const emoji = pct >= 90 ? '🏆' : pct >= 75 ? '🎯' : pct >= 60 ? '📚' : '💪';
+  const pctColor = pct >= 75 ? '#4ade80' : pct >= 60 ? '#fbbf24' : '#f87171';
+
+  let wrongListHTML = '';
+  if (wrongs.length > 0) {
+    wrongListHTML = `
+    <button class="btn-secondary" id="toggleWrong">▼ Show missed questions (${wrongs.length})</button>
+    <div class="wrong-list" id="wrongList" style="display:none">
+      ${wrongs.map((w,i) => `<div class="wrong-item">
+        <div class="wrong-q">${i+1}. ${esc(w.q)}</div>
+        <div class="wrong-meta">Your answer: <span class="bad">${esc(w.yourAnswer)}</span></div>
+        <div class="wrong-meta">Correct: <span class="good">${esc(w.answer)}</span></div>
+      </div>`).join('')}
+    </div>`;
+  }
+
+  return `<div class="card">
+    <div class="emoji-big">${emoji}</div>
+    <h1>Quiz Complete!</h1>
+    <p class="subtitle">${esc(activeTitle.replace(/\.txt$/i,''))}</p>
+    <div class="score-row">
+      <div class="score-stat">
+        <div class="score-num" style="color:#f1f5f9">${sc}/${total}</div>
+        <div class="score-label">Score</div>
+      </div>
+      <div class="score-stat">
+        <div class="score-num" style="color:${pctColor}">${pct}%</div>
+        <div class="score-label">Accuracy</div>
+      </div>
+      <div class="score-stat">
+        <div class="score-num" style="color:#f87171">${wrongs.length}</div>
+        <div class="score-label">Missed</div>
+      </div>
+    </div>
+    ${wrongListHTML}
+    <div class="finish-btns">
+      <button class="btn-inline-primary" id="restartBtn">↺ Restart</button>
+      ${wrongs.length > 0 ? `<button class="btn-inline" id="drillBtn">Drill ${wrongs.length} Missed →</button>` : ''}
+      <button class="btn-inline" id="newFileBtn">Upload New File</button>
+    </div>
+  </div>`;
+}
+
+// ─── Event wiring ─────────────────────────────────────────────────────────────
+function attachEvents() {
+  if (screen === 'upload') {
+    document.getElementById('dropZone')?.addEventListener('click', () => document.getElementById('fileInput').click());
+    document.getElementById('fileInput')?.addEventListener('change', handleFileInput);
+    document.getElementById('startBtn')?.addEventListener('click', () => startQuiz());
+    document.getElementById('previewToggle')?.addEventListener('click', () => { showPreview = !showPreview; render(); });
+  }
+  if (screen === 'quiz') {
+    document.querySelectorAll('.choice').forEach(btn => {
+      btn.addEventListener('click', () => handleChoice(btn.dataset.choice));
+    });
+  }
+  if (screen === 'results') {
+    document.getElementById('restartBtn')?.addEventListener('click', () => startQuiz());
+    document.getElementById('drillBtn')?.addEventListener('click', drillMissed);
+    document.getElementById('newFileBtn')?.addEventListener('click', () => { screen = 'upload'; render(); });
+    document.getElementById('toggleWrong')?.addEventListener('click', function() {
+      const list = document.getElementById('wrongList');
+      if (list.style.display === 'none') {
+        list.style.display = 'flex';
+        this.textContent = `▲ Hide missed questions (${resultsData.wrongs.length})`;
+      } else {
+        list.style.display = 'none';
+        this.textContent = `▼ Show missed questions (${resultsData.wrongs.length})`;
+      }
+    });
+  }
+}
+
+// ─── File handling ────────────────────────────────────────────────────────────
+function handleFileInput(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  fileName = file.name;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const { questions, skipped } = parseQuestions(ev.target.result);
+    parsedQuestions = questions;
+    skippedBlocks = skipped;
+    showPreview = false;
+    render();
+  };
+  reader.readAsText(file);
+}
+
+// ─── Quiz logic ───────────────────────────────────────────────────────────────
+function startQuiz(questionsOverride) {
+  const qs = questionsOverride || parsedQuestions;
+  preparedQuestions = prepareQuestions(qs);
+  activeTitle = fileName;
+  current = 0; score = 0; wrongAnswers = [];
+  selectedWrong = []; lastSelected = null; answeredCorrectly = false; advancePending = false;
+  screen = 'quiz';
+  render();
+}
+
+function handleChoice(choice) {
+  if (advancePending || answeredCorrectly || selectedWrong.includes(choice)) return;
+  const q = preparedQuestions[current];
+  const alreadyWrong = selectedWrong.length > 0;
+  lastSelected = choice;
+
+  if (choice === q.answer) {
+    answeredCorrectly = true;
+    if (!alreadyWrong) score++;
+    if (alreadyWrong && !wrongAnswers.find(x => x.q === q.q)) {
+      wrongAnswers.push({ ...q, yourAnswer: selectedWrong[0] });
+    }
+    render();
+    advancePending = true;
+    setTimeout(() => {
+      advancePending = false;
+      if (current + 1 >= preparedQuestions.length) {
+        resultsData = { sc: score, total: preparedQuestions.length, wrongs: wrongAnswers };
+        screen = 'results';
+      } else {
+        current++;
+        selectedWrong = []; lastSelected = null; answeredCorrectly = false;
+      }
+      render();
+    }, 400);
+  } else {
+    if (!alreadyWrong && !wrongAnswers.find(x => x.q === q.q)) {
+      wrongAnswers.push({ ...q, yourAnswer: choice });
+    }
+    selectedWrong.push(choice);
+    render();
+    document.querySelectorAll('.choice').forEach(btn => {
+      if (btn.dataset.choice === choice) {
+        btn.classList.add('shake');
+        setTimeout(() => btn.classList.remove('shake'), 400);
+      }
+    });
+  }
+}
+
+function drillMissed() {
+  const drillQs = resultsData.wrongs;
+  fileName = activeTitle.replace(/\.txt$/i,'') + ' — Missed';
+  parsedQuestions = drillQs;
+  startQuiz(drillQs);
+}
+
+function esc(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+render();
+</script>
+</body>
+</html>
